@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#080d09">
+    <title>Pong // Arcade</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="game.js" defer></script>
+  </head>
+  <body>
+    <div class="site-shell">
+      <header class="site-header">
+        <a class="wordmark" href="#" aria-label="Pong Arcade home">
+          <span class="wordmark-icon" aria-hidden="true">P</span>
+          <span>PONG<span class="wordmark-accent">/</span>ARCADE</span>
+        </a>
+        <span class="header-note">A LITTLE FRIENDLY COMPETITION</span>
+      </header>
+
+      <main id="app">
+        <section class="screen setup-screen" id="setup-screen">
+          <div class="intro">
+            <p class="eyebrow"><span class="status-dot"></span> READY PLAYER ONE?</p>
+            <h1>Classic game.<br><span>Fresh rivalry.</span></h1>
+            <p class="intro-copy">Still the best two-player argument since 1972.</p>
+          </div>
+
+          <form id="setup-form" class="setup-card">
+            <div class="card-heading">
+              <span class="step-number">01</span>
+              <div>
+                <h2>Set up your match</h2>
+                <p>Pick your players and the finish line.</p>
+              </div>
+            </div>
+
+            <fieldset class="choice-fieldset">
+              <legend>Who's playing?</legend>
+              <div class="segmented-control">
+                <label class="segment">
+                  <input type="radio" name="opponent" value="local" checked>
+                  <span>Two players</span>
+                </label>
+                <label class="segment">
+                  <input type="radio" name="opponent" value="jarvis">
+                  <span>Vs. Jarvis</span>
+                </label>
+              </div>
+            </fieldset>
+
+            <div class="player-fields">
+              <label class="input-label" for="left-name">LEFT PADDLE <span>W / S</span>
+                <input id="left-name" name="leftName" type="text" maxlength="18" placeholder="Player alpha" autocomplete="off">
+              </label>
+              <label class="input-label" id="right-player-field" for="right-name">RIGHT PADDLE <span>UP / DOWN</span>
+                <input id="right-name" name="rightName" type="text" maxlength="18" placeholder="Player omega" autocomplete="off">
+              </label>
+              <div class="input-label jarvis-name" id="jarvis-player-field" hidden>
+                RIGHT PADDLE <span>BOT</span>
+                <div class="bot-name"><span class="bot-status-dot"></span> Jarvis</div>
+              </div>
+            </div>
+
+            <fieldset class="choice-fieldset match-choice">
+              <legend>Match length</legend>
+              <div class="match-grid">
+                <label class="match-option">
+                  <input type="radio" name="matchTarget" value="1">
+                  <span class="match-value">01</span><span class="match-label">Bullet</span>
+                </label>
+                <label class="match-option">
+                  <input type="radio" name="matchTarget" value="3">
+                  <span class="match-value">03</span><span class="match-label">Fast</span>
+                </label>
+                <label class="match-option selected">
+                  <input type="radio" name="matchTarget" value="5" checked>
+                  <span class="match-value">05</span><span class="match-label">Normal</span>
+                </label>
+                <label class="match-option">
+                  <input type="radio" name="matchTarget" value="10">
+                  <span class="match-value">10</span><span class="match-label">Long</span>
+                </label>
+                <label class="match-option endless-option">
+                  <input type="radio" name="matchTarget" value="endless">
+                  <span class="match-value">∞</span><span class="match-label">Endless</span>
+                </label>
+              </div>
+            </fieldset>
+
+            <div class="controls-note" aria-live="polite">
+              <span class="keyboard-icon" aria-hidden="true">⌨</span>
+              <p id="controls-copy">Left paddle: <kbd>W</kbd> / <kbd>S</kbd> <span class="note-separator">·</span> Right paddle: <kbd>↑</kbd> / <kbd>↓</kbd></p>
+            </div>
+            <button class="primary-button" type="submit">Start the match <span aria-hidden="true">↗</span></button>
+          </form>
+
+        </section>
+
+        <section class="screen game-screen" id="game-screen" hidden>
+          <div class="game-topline">
+            <div>
+              <p class="eyebrow"><span class="status-dot"></span> MATCH IN PROGRESS</p>
+              <h1 class="game-title" id="game-title">Pong</h1>
+            </div>
+            <div class="match-badge" id="match-badge">FIRST TO 5</div>
+          </div>
+
+          <div class="scoreboard" aria-label="Scoreboard">
+            <div class="score-player score-left">
+              <span class="score-name" id="left-score-name">Player alpha</span>
+              <span class="score-number" id="left-score">0</span>
+            </div>
+            <div class="score-center">
+              <span class="score-divider" aria-hidden="true">:</span>
+              <span class="timer" id="match-timer" hidden>00:00</span>
+            </div>
+            <div class="score-player score-right">
+              <span class="score-name" id="right-score-name">Player omega</span>
+              <span class="score-number" id="right-score">0</span>
+            </div>
+          </div>
+
+          <div class="arena" id="arena">
+            <div class="robot-guest" id="robot-guest" aria-hidden="true">
+              <span class="robot-antenna"></span>
+              <span class="robot-eye"></span><span class="robot-eye"></span>
+              <span class="robot-mouth"></span>
+            </div>
+            <canvas id="game-canvas" width="960" height="540" aria-label="Pong game court. Move the paddles with the keyboard or by dragging in the court."></canvas>
+            <div class="pause-overlay" id="pause-overlay" hidden>
+              <span class="pause-mark" aria-hidden="true">Ⅱ</span>
+              <span>PAUSED</span>
+              <small>Press resume when you're ready</small>
+            </div>
+          </div>
+
+          <div class="game-toolbar">
+            <p id="game-controls">Left paddle: <kbd>W</kbd> / <kbd>S</kbd> <span class="note-separator">·</span> Right paddle: <kbd>↑</kbd> / <kbd>↓</kbd></p>
+            <div class="game-actions">
+              <button class="secondary-button" id="pause-button" type="button">Pause</button>
+              <button class="text-button" id="end-match-button" type="button">End match</button>
+            </div>
+          </div>
+          <p class="game-live-status" id="game-live-status" aria-live="polite"></p>
+        </section>
+
+        <section class="screen result-screen" id="result-screen" hidden>
+          <div class="result-card">
+            <p class="eyebrow"><span class="status-dot"></span> FINAL WHISTLE</p>
+            <div class="result-icon" aria-hidden="true">✦</div>
+            <h1 id="result-title">Match complete</h1>
+            <p class="result-description" id="result-description"></p>
+            <div class="result-score">
+              <div><span class="result-player-name" id="result-left-name">Player alpha</span><strong id="result-left-score">0</strong></div>
+              <span class="result-score-divider">:</span>
+              <div><span class="result-player-name" id="result-right-name">Player omega</span><strong id="result-right-score">0</strong></div>
+            </div>
+            <div class="result-actions">
+              <button class="primary-button" id="rematch-button" type="button">Rematch <span aria-hidden="true">↻</span></button>
+              <button class="secondary-button" id="setup-button" type="button">Back to setup</button>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="site-footer">
+        <span>MADE FOR THE LOVE OF THE RALLY</span>
+        <span>NO QUARTERS REQUIRED <span aria-hidden="true">●</span></span>
+      </footer>
+    </div>
+  </body>
+</html>
