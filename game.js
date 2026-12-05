@@ -5,6 +5,7 @@
   const PADDLE_HEIGHT = 84;
   const BALL_RADIUS = 9;
   const PADDLE_SPEED = 7;
+  const NORMAL_BOT_ANTICIPATION = 0.45;
   const JARVIS_LINES = [
     'Jarvis, clip that.',
     'Jarvis, this is too easy.',
@@ -60,7 +61,7 @@
 
   function controlDescription(isBot, difficulty) {
     if (isBot) {
-      const botLevel = difficulty ? ` (${difficulty === 'ultron' ? 'Ultron' : 'Normal'})` : '';
+      const botLevel = difficulty ? ` (${difficulty[0].toUpperCase()}${difficulty.slice(1)})` : '';
       return `Move your paddle: <kbd>W</kbd> / <kbd>S</kbd> <span class="note-separator">·</span> Jarvis${botLevel} controls the right paddle`;
     }
     return 'Left paddle: <kbd>W</kbd> / <kbd>S</kbd> <span class="note-separator">·</span> Right paddle: <kbd>↑</kbd> / <kbd>↓</kbd>';
@@ -188,22 +189,26 @@
 
   function moveJarvis(delta) {
     let targetY = HEIGHT / 2;
+    const isUltron = game.difficulty === 'ultron';
+    const isNormal = game.difficulty === 'normal';
     if (game.ball.vx > 0) {
-      if (game.difficulty === 'ultron') {
+      if (isUltron || isNormal) {
         const timeToPaddle = Math.max(0, (game.right.x - game.ball.x) / game.ball.vx);
         const projected = game.ball.y + game.ball.vy * timeToPaddle;
         const travel = HEIGHT - game.ball.radius * 2;
         const reflected = ((projected - game.ball.radius) % (travel * 2) + travel * 2) % (travel * 2);
-        targetY = game.ball.radius + (reflected <= travel ? reflected : travel * 2 - reflected);
+        const predictedY = game.ball.radius + (reflected <= travel ? reflected : travel * 2 - reflected);
+        targetY = isNormal
+          ? game.ball.y + (predictedY - game.ball.y) * NORMAL_BOT_ANTICIPATION
+          : predictedY;
       } else {
         targetY = game.ball.y;
       }
     }
     const center = game.right.y + game.right.height / 2;
     const difference = targetY - center;
-    const isUltron = game.difficulty === 'ultron';
-    const deadZone = isUltron ? 5 : 10;
-    const responseSpeed = isUltron ? 4.1 : 3.3;
+    const deadZone = isUltron ? 5 : isNormal ? 7 : 10;
+    const responseSpeed = isUltron ? 4.1 : isNormal ? 3.7 : 3.3;
     if (Math.abs(difference) > deadZone) {
       const movement = Math.min(Math.abs(difference), responseSpeed * delta);
       game.right.y += Math.sign(difference) * movement;
