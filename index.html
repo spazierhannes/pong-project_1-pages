@@ -5,8 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#080d09">
     <title>Pong // Arcade</title>
-    <link rel="stylesheet" href="styles.css">
-    <script src="game.js?v=3" defer></script>
+    <link rel="stylesheet" href="styles.css?v=2">
+    <script src="game.js?v=5" defer></script>
   </head>
   <body>
     <div class="site-shell">
@@ -145,6 +145,11 @@
               <span class="robot-eye"></span><span class="robot-eye"></span>
               <span class="robot-mouth"></span>
             </div>
+            <div class="score-commentary" id="roast-message" aria-live="polite" hidden></div>
+            <div class="serve-countdown" id="serve-countdown" aria-live="polite" aria-atomic="true" hidden>
+              <strong id="serve-countdown-number">3</strong>
+              <span>GET READY</span>
+            </div>
             <canvas id="game-canvas" width="960" height="540" aria-label="Pong game court. Move the paddles with the keyboard or by dragging in the court."></canvas>
             <div class="pause-overlay" id="pause-overlay" hidden>
               <span class="pause-mark" aria-hidden="true">Ⅱ</span>
@@ -174,6 +179,7 @@
               <span class="result-score-divider">:</span>
               <div><span class="result-player-name" id="result-right-name">Player omega</span><strong id="result-right-score">0</strong></div>
             </div>
+            <p class="result-roast-message" id="result-roast-message" aria-live="polite" hidden></p>
             <div class="result-actions">
               <button class="primary-button" id="rematch-button" type="button">Rematch <span aria-hidden="true">↻</span></button>
               <button class="secondary-button" id="setup-button" type="button">Back to setup</button>

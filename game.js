@@ -5,7 +5,16 @@
   const PADDLE_HEIGHT = 84;
   const BALL_RADIUS = 9;
   const PADDLE_SPEED = 7;
-  const NORMAL_BOT_ANTICIPATION = 0.45;
+  const NORMAL_BOT_ANTICIPATION = 0.4;
+  const NORMAL_BOT_DEAD_ZONE = 8;
+  const NORMAL_BOT_RESPONSE_SPEED = 3.6;
+  const ULTRON_BOT_DEAD_ZONE = 6;
+  const ULTRON_BOT_RESPONSE_SPEED = 3.95;
+  const ULTRON_PADDLE_X_RANGE = 10;
+  const ULTRON_PADDLE_SWAY_PERIOD_MS = 5200;
+  const RIGHT_PADDLE_HOME_X = WIDTH - 38 - PADDLE_WIDTH;
+  const SERVE_COUNTDOWN_MS = 3000;
+  const ROAST_DISPLAY_MS = 3200;
   const JARVIS_LINES = [
     'Jarvis, clip that.',
     'Jarvis, this is too easy.',
@@ -35,6 +44,10 @@
   const gameLiveStatus = document.querySelector('#game-live-status');
   const pauseButton = document.querySelector('#pause-button');
   const pauseOverlay = document.querySelector('#pause-overlay');
+  const serveCountdown = document.querySelector('#serve-countdown');
+  const serveCountdownNumber = document.querySelector('#serve-countdown-number');
+  const roastMessage = document.querySelector('#roast-message');
+  const resultRoastMessage = document.querySelector('#result-roast-message');
   const matchTimer = document.querySelector('#match-timer');
   const leftScoreOutput = document.querySelector('#left-score');
   const rightScoreOutput = document.querySelector('#right-score');
@@ -48,6 +61,8 @@
   let previousFrame = 0;
   let glowTimer = 0;
   let glowEndTimer = 0;
+  let roastTimer = 0;
+  let resultRoastTimer = 0;
   let audioContext = null;
   const keysDown = new Set();
 
@@ -99,23 +114,40 @@
     };
   }
 
+  function makeCenteredBall() {
+    return {
+      x: WIDTH / 2,
+      y: HEIGHT / 2,
+      vx: 0,
+      vy: 0,
+      radius: BALL_RADIUS
+    };
+  }
+
   function startMatch(config) {
     ensureAudioContext();
     stopGlow();
+    clearRoastMessage();
+    clearResultRoastMessage();
     window.cancelAnimationFrame(animationFrame);
     keysDown.clear();
     game = {
       ...config,
       left: paddle(38),
-      right: paddle(WIDTH - 38 - PADDLE_WIDTH),
+      right: paddle(RIGHT_PADDLE_HOME_X),
+      rightHomeX: RIGHT_PADDLE_HOME_X,
+      ultronPaddleElapsed: 0,
       ball: makeBall(Math.random() < 0.5 ? -1 : 1),
       leftScore: 0,
       rightScore: 0,
       elapsed: 0,
+      serveCountdownMs: 0,
+      serveDirection: 1,
       paused: false,
       running: true,
     };
     document.body.classList.toggle('bot-match', game.opponent === 'jarvis');
+    document.body.classList.toggle('ultron-match', game.opponent === 'jarvis' && game.difficulty === 'ultron');
     arena.classList.toggle('bot-mode', game.opponent === 'jarvis');
     document.querySelector('#game-title').textContent = game.opponent === 'jarvis'
       ? 'You vs. Jarvis'
@@ -126,6 +158,7 @@
     gameControls.innerHTML = controlDescription(game.opponent === 'jarvis', game.difficulty);
     pauseButton.textContent = 'Pause';
     pauseOverlay.hidden = true;
+    updateServeCountdownDisplay();
     gameLiveStatus.textContent = `Match started. ${game.leftName} versus ${game.rightName}.`;
     updateScoreboard();
     showScreen(gameScreen);
@@ -147,6 +180,16 @@
     matchTimer.textContent = formatTime(game.elapsed);
   }
 
+  function updateServeCountdownDisplay() {
+    const remaining = game && game.serveCountdownMs > 0
+      ? Math.ceil(game.serveCountdownMs / 1000)
+      : 0;
+    serveCountdown.hidden = remaining === 0;
+    if (remaining > 0 && serveCountdownNumber.textContent !== String(remaining)) {
+      serveCountdownNumber.textContent = remaining;
+    }
+  }
+
   function formatTime(milliseconds) {
     const totalSeconds = Math.floor(milliseconds / 1000);
     const hours = Math.floor(totalSeconds / 3600);
@@ -161,11 +204,20 @@
   function frame(timestamp) {
     if (!game || !game.running) return;
     const delta = previousFrame ? Math.min((timestamp - previousFrame) / 16.667, 2) : 1;
+    const elapsedMs = game.lastTimestamp ? timestamp - game.lastTimestamp : 0;
     previousFrame = timestamp;
     if (!game.paused) {
-      game.elapsed += timestamp - (game.lastTimestamp || timestamp);
-      movePaddles(delta);
-      moveBall(delta);
+      game.elapsed += elapsedMs;
+      if (game.serveCountdownMs > 0) {
+        game.serveCountdownMs = Math.max(0, game.serveCountdownMs - elapsedMs);
+        updateServeCountdownDisplay();
+        if (game.serveCountdownMs === 0) {
+          game.ball = makeBall(game.serveDirection);
+        }
+      } else {
+        movePaddles(delta);
+        moveBall(delta);
+      }
       updateScoreboard();
     }
     game.lastTimestamp = timestamp;
@@ -182,6 +234,13 @@
     } else {
       if (keysDown.has('ArrowUp')) game.right.y -= PADDLE_SPEED * delta;
       if (keysDown.has('ArrowDown')) game.right.y += PADDLE_SPEED * delta;
+    }
+    if (game.opponent === 'jarvis' && game.difficulty === 'ultron') {
+      game.ultronPaddleElapsed += delta * 16.667;
+      const phase = game.ultronPaddleElapsed / ULTRON_PADDLE_SWAY_PERIOD_MS * Math.PI * 2;
+      game.right.x = game.rightHomeX + Math.sin(phase) * ULTRON_PADDLE_X_RANGE;
+    } else {
+      game.right.x = game.rightHomeX;
     }
     clampPaddle(game.left);
     clampPaddle(game.right);
@@ -207,8 +266,8 @@
     }
     const center = game.right.y + game.right.height / 2;
     const difference = targetY - center;
-    const deadZone = isUltron ? 5 : isNormal ? 7 : 10;
-    const responseSpeed = isUltron ? 4.1 : isNormal ? 3.7 : 3.3;
+    const deadZone = isUltron ? ULTRON_BOT_DEAD_ZONE : isNormal ? NORMAL_BOT_DEAD_ZONE : 10;
+    const responseSpeed = isUltron ? ULTRON_BOT_RESPONSE_SPEED : isNormal ? NORMAL_BOT_RESPONSE_SPEED : 3.3;
     if (Math.abs(difference) > deadZone) {
       const movement = Math.min(Math.abs(difference), responseSpeed * delta);
       game.right.y += Math.sign(difference) * movement;
@@ -267,19 +326,27 @@
       game.rightScore += 1;
     }
     updateScoreboard();
-    playPointSound(side);
+    const roastLine = playPointSound(side);
     gameLiveStatus.textContent = `${side === 'left' ? game.leftName : game.rightName} scores. ${game.leftScore} to ${game.rightScore}.`;
 
     if (game.target !== 'endless' && (game.leftScore >= game.target || game.rightScore >= game.target)) {
-      finishMatch('winner');
+      finishMatch('winner', roastLine);
       return;
     }
-    game.ball = makeBall(side === 'left' ? 1 : -1);
+    game.ball = makeCenteredBall();
+    game.serveDirection = side === 'left' ? 1 : -1;
+    game.serveCountdownMs = SERVE_COUNTDOWN_MS;
+    updateServeCountdownDisplay();
   }
 
-  function finishMatch(reason) {
+  function finishMatch(reason, finalRoastLine = null) {
     if (!game || !game.running) return;
     game.running = false;
+    game.serveCountdownMs = 0;
+    updateServeCountdownDisplay();
+    clearRoastMessage();
+    clearResultRoastMessage();
+    if (finalRoastLine) showResultRoastMessage(finalRoastLine);
     stopGlow();
     window.cancelAnimationFrame(animationFrame);
     const hasWinner = reason === 'winner';
@@ -386,20 +453,49 @@
     playTone(190, 62, 0.24, 'square', 0.035);
   }
 
+  function clearRoastMessage() {
+    window.clearTimeout(roastTimer);
+    roastTimer = 0;
+    roastMessage.hidden = true;
+    roastMessage.textContent = '';
+  }
+
+  function showRoastMessage(line) {
+    window.clearTimeout(roastTimer);
+    roastMessage.textContent = line;
+    roastMessage.hidden = false;
+    roastTimer = window.setTimeout(clearRoastMessage, ROAST_DISPLAY_MS);
+  }
+
+  function clearResultRoastMessage() {
+    window.clearTimeout(resultRoastTimer);
+    resultRoastTimer = 0;
+    resultRoastMessage.hidden = true;
+    resultRoastMessage.textContent = '';
+  }
+
+  function showResultRoastMessage(line) {
+    resultRoastMessage.textContent = line;
+    resultRoastMessage.hidden = false;
+    resultRoastTimer = window.setTimeout(clearResultRoastMessage, ROAST_DISPLAY_MS);
+  }
+
   function playPointSound(side) {
     if (side === 'left' || game.opponent === 'local') {
       playQuack();
-      return;
+      return null;
     }
     playPointLost();
+    const line = JARVIS_LINES[Math.floor(Math.random() * JARVIS_LINES.length)];
+    showRoastMessage(line);
     if (game.target !== 'endless' && 'speechSynthesis' in window) {
-      const line = JARVIS_LINES[Math.floor(Math.random() * JARVIS_LINES.length)];
       const speech = new SpeechSynthesisUtterance(line);
       speech.pitch = 0.72;
       speech.rate = 1.02;
       window.speechSynthesis.cancel();
       window.speechSynthesis.speak(speech);
     }
+    return line;
   }
 
   function scheduleRobotGlow() {
@@ -471,7 +567,10 @@
   }));
   document.querySelector('#setup-button').addEventListener('click', () => {
     stopGlow();
+    clearRoastMessage();
+    clearResultRoastMessage();
     document.body.classList.remove('bot-match');
+    document.body.classList.remove('ultron-match');
     arena.classList.remove('bot-mode');
     showScreen(setupScreen);
     leftNameInput.focus();
