@@ -118,6 +118,14 @@ main {
   display: none;
 }
 
+.site-shell:has(.game-screen:not([hidden])) > .site-footer {
+  display: none;
+}
+
+main:has(.game-screen:not([hidden])) {
+  padding-block: clamp(8px, 1.5vh, 14px);
+}
+
 [hidden] {
   display: none !important;
 }
@@ -294,6 +302,10 @@ main {
   margin: 22px 0;
 }
 
+.bot-difficulty-field {
+  margin: -4px 0 18px;
+}
+
 .input-label {
   display: flex;
   min-width: 0;
@@ -462,14 +474,14 @@ kbd {
 
 .game-screen {
   --game-ink: #18220c;
-  max-width: 1000px;
+  max-width: 900px;
 }
 
 .game-topline {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  margin: 0 0 20px;
+  margin: 0 0 14px;
 }
 
 .game-topline .eyebrow {
@@ -493,7 +505,7 @@ kbd {
   display: grid;
   grid-template-columns: 1fr 64px 1fr;
   align-items: center;
-  padding: 15px 24px;
+  padding: 12px 24px;
   border: 1px solid rgb(23 32 12 / 16%);
   border-bottom: 0;
   border-radius: 7px 7px 0 0;
@@ -701,7 +713,7 @@ kbd {
   align-items: center;
   justify-content: space-between;
   gap: 18px;
-  padding-top: 14px;
+  padding-top: 10px;
   color: #c5d3ae;
   font-size: 10px;
 }
@@ -1047,6 +1059,79 @@ kbd {
   .site-footer {
     font-size: 7px;
     letter-spacing: 0.07em;
+  }
+}
+
+@media (max-height: 760px) {
+  .game-screen {
+    max-width: 730px;
+  }
+
+  .game-topline {
+    margin-bottom: 10px;
+  }
+
+  .scoreboard {
+    padding-block: 9px;
+  }
+
+  .game-toolbar {
+    padding-top: 8px;
+  }
+}
+
+@media (max-height: 700px) {
+  .game-screen {
+    max-width: 650px;
+  }
+
+  .scoreboard {
+    padding-block: 8px;
+  }
+}
+
+@media (max-height: 620px) {
+  .game-screen {
+    max-width: 560px;
+  }
+
+  .game-topline {
+    margin-bottom: 8px;
+  }
+
+  .scoreboard {
+    padding-block: 6px;
+  }
+
+  .game-toolbar {
+    padding-top: 6px;
+  }
+}
+
+@media (max-height: 560px) {
+  .game-screen {
+    max-width: 460px;
+  }
+}
+
+@media (max-height: 520px) {
+  .game-screen {
+    max-width: 360px;
+  }
+
+  .game-title {
+    font-size: 26px;
+  }
+
+  .game-toolbar {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
+  .game-actions {
+    width: 100%;
+    justify-content: flex-start;
   }
 }
 

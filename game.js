@@ -2,7 +2,7 @@
   const WIDTH = 960;
   const HEIGHT = 540;
   const PADDLE_WIDTH = 13;
-  const PADDLE_HEIGHT = 96;
+  const PADDLE_HEIGHT = 84;
   const BALL_RADIUS = 9;
   const PADDLE_SPEED = 7;
   const JARVIS_LINES = [
@@ -58,9 +58,10 @@
     return document.querySelector('input[name="matchTarget"]:checked').value;
   }
 
-  function controlDescription(isBot) {
+  function controlDescription(isBot, difficulty) {
     if (isBot) {
-      return 'Move your paddle: <kbd>W</kbd> / <kbd>S</kbd> <span class="note-separator">·</span> Jarvis controls the right paddle';
+      const botLevel = difficulty ? ` (${difficulty === 'ultron' ? 'Ultron' : 'Normal'})` : '';
+      return `Move your paddle: <kbd>W</kbd> / <kbd>S</kbd> <span class="note-separator">·</span> Jarvis${botLevel} controls the right paddle`;
     }
     return 'Left paddle: <kbd>W</kbd> / <kbd>S</kbd> <span class="note-separator">·</span> Right paddle: <kbd>↑</kbd> / <kbd>↓</kbd>';
   }
@@ -69,6 +70,7 @@
     const isBot = selectedOpponent() === 'jarvis';
     document.querySelector('#right-player-field').hidden = isBot;
     document.querySelector('#jarvis-player-field').hidden = !isBot;
+    document.querySelector('#bot-difficulty-field').hidden = !isBot;
     rightNameInput.disabled = isBot;
     controlsCopy.innerHTML = controlDescription(isBot);
     leftNameInput.placeholder = 'Player alpha';
@@ -120,7 +122,7 @@
     document.querySelector('#game-title').title = document.querySelector('#game-title').textContent;
     document.querySelector('#match-timer').hidden = game.target !== 'endless';
     matchBadge.textContent = game.target === 'endless' ? 'ENDLESS / NO WINNER' : `FIRST TO ${game.target}`;
-    gameControls.innerHTML = controlDescription(game.opponent === 'jarvis');
+    gameControls.innerHTML = controlDescription(game.opponent === 'jarvis', game.difficulty);
     pauseButton.textContent = 'Pause';
     pauseOverlay.hidden = true;
     gameLiveStatus.textContent = `Match started. ${game.leftName} versus ${game.rightName}.`;
@@ -187,16 +189,23 @@
   function moveJarvis(delta) {
     let targetY = HEIGHT / 2;
     if (game.ball.vx > 0) {
-      const timeToPaddle = Math.max(0, (game.right.x - game.ball.x) / game.ball.vx);
-      const projected = game.ball.y + game.ball.vy * timeToPaddle;
-      const travel = HEIGHT - game.ball.radius * 2;
-      const reflected = ((projected - game.ball.radius) % (travel * 2) + travel * 2) % (travel * 2);
-      targetY = game.ball.radius + (reflected <= travel ? reflected : travel * 2 - reflected);
+      if (game.difficulty === 'ultron') {
+        const timeToPaddle = Math.max(0, (game.right.x - game.ball.x) / game.ball.vx);
+        const projected = game.ball.y + game.ball.vy * timeToPaddle;
+        const travel = HEIGHT - game.ball.radius * 2;
+        const reflected = ((projected - game.ball.radius) % (travel * 2) + travel * 2) % (travel * 2);
+        targetY = game.ball.radius + (reflected <= travel ? reflected : travel * 2 - reflected);
+      } else {
+        targetY = game.ball.y;
+      }
     }
     const center = game.right.y + game.right.height / 2;
     const difference = targetY - center;
-    if (Math.abs(difference) > 5) {
-      const movement = Math.min(Math.abs(difference), 4.1 * delta);
+    const isUltron = game.difficulty === 'ultron';
+    const deadZone = isUltron ? 5 : 10;
+    const responseSpeed = isUltron ? 4.1 : 3.3;
+    if (Math.abs(difference) > deadZone) {
+      const movement = Math.min(Math.abs(difference), responseSpeed * delta);
       game.right.y += Math.sign(difference) * movement;
     }
   }
@@ -436,6 +445,9 @@
     startMatch({
       opponent,
       target,
+      difficulty: opponent === 'jarvis'
+        ? document.querySelector('input[name="botDifficulty"]:checked').value
+        : null,
       leftName: leftNameInput.value.trim() || 'Player alpha',
       rightName: opponent === 'jarvis'
         ? 'Jarvis'
@@ -448,6 +460,7 @@
   document.querySelector('#rematch-button').addEventListener('click', () => startMatch({
     opponent: game.opponent,
     target: game.target,
+    difficulty: game.difficulty,
     leftName: game.leftName,
     rightName: game.rightName
   }));
